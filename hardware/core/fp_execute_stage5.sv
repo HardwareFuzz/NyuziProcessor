@@ -77,8 +77,11 @@ module fp_execute_stage5(
         begin : lane_logic_gen
             logic[22:0] add_result_significand;
             logic[7:0] add_result_exponent;
+            logic signed [9:0] adjusted_add_exponent_signed;
+            logic add_underflow;
             logic[7:0] adjusted_add_exponent;
             scalar_t shifted_significand;
+            scalar_t subnormal_significand;
             logic add_subnormal;
             scalar_t add_result;
             logic add_round;
@@ -100,16 +103,23 @@ module fp_execute_stage5(
             logic mul_hidden_bit;
             logic mul_round_overflow;
 
-            assign adjusted_add_exponent = fx4_add_exponent[lane_idx]
-                - FLOAT32_EXP_WIDTH'(fx4_norm_shift[lane_idx]) + FLOAT32_EXP_WIDTH'(8);
-            assign add_subnormal = fx4_add_exponent[lane_idx] == 0 || fx4_add_significand[lane_idx] == 0;
+            assign adjusted_add_exponent_signed = $signed({2'b0, fx4_add_exponent[lane_idx]})
+                - $signed({4'b0, fx4_norm_shift[lane_idx]}) + 10'sd8;
+            assign add_underflow = adjusted_add_exponent_signed <= 10'sd0;
+            assign adjusted_add_exponent = adjusted_add_exponent_signed[7:0];
+            assign add_subnormal = fx4_add_exponent[lane_idx] == 0
+                || fx4_add_significand[lane_idx] == 0
+                || add_underflow;
             assign shifted_significand = fx4_add_significand[lane_idx] << fx4_norm_shift[lane_idx];
+            assign subnormal_significand = fx4_add_exponent[lane_idx] > 8'd1
+                ? (fx4_add_significand[lane_idx] << (fx4_add_exponent[lane_idx] - 8'd1))
+                : fx4_add_significand[lane_idx];
 
             // Because this can only shift one bit out, can only round to even here.
             // shifted_significand[7] is the guard bit. shifted_significand[8] indicates whether
             // the result is even or odd.
             assign add_round = shifted_significand[7] && shifted_significand[8] && !fx4_logical_subtract[lane_idx];
-            assign add_result_significand = add_subnormal ? fx4_add_significand[lane_idx][22:0]
+            assign add_result_significand = add_subnormal ? subnormal_significand[22:0]
                 : (shifted_significand[30:8] + FLOAT32_SIG_WIDTH'(add_round));    // Round up using truncated bit
             assign add_result_exponent = add_subnormal ? '0 : adjusted_add_exponent;
             assign add_overflow = add_result_exponent == 8'hFF && !fx4_result_nan[lane_idx];
