@@ -154,7 +154,7 @@ module dcache_tag_stage
         && !update_dtlb_en
         && !dt_invalidate_tlb_en
         && !dt_invalidate_tlb_all_en;
-    assign dt_update_itlb_vpage_idx = of_operand1[0][31-:PAGE_NUM_BITS];
+    assign dt_update_itlb_vpage_idx = request_addr_nxt[31-:PAGE_NUM_BITS];
     assign dt_update_itlb_ppage_idx = new_tlb_value.ppage_idx;
     assign dt_update_itlb_executable = new_tlb_value.executable;
     assign dt_update_itlb_asid = cr_current_asid[of_thread_idx];
