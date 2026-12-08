@@ -245,7 +245,8 @@ module dcache_data_stage(
                 // Only these cache control opertions perform a virtual->physical
                 // address translation.
                 tlb_read = dt_instruction.cache_control_op == CACHE_DFLUSH
-                    || dt_instruction.cache_control_op == CACHE_DINVALIDATE;
+                    || dt_instruction.cache_control_op == CACHE_DINVALIDATE
+                    || dt_instruction.cache_control_op == CACHE_IINVALIDATE;
             end
         end
     end
