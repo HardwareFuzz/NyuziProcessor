@@ -173,7 +173,7 @@ module fp_execute_stage1(
                     result_nan = fop1_nan || fop2_nan || (fop1_inf && of_operand2[lane_idx] == 0)
                         || (fop2_inf && of_operand1[lane_idx] == 0);
                 else if (ftoi)
-                    result_nan = fop2_nan || fop2_inf || fop2.exponent >= 8'd159;
+                    result_nan = fop2_nan || fop2_inf || fop2.exponent >= 8'd158;
                 else if (compare)
                     result_nan = fop1_nan || fop2_nan;
                 else
