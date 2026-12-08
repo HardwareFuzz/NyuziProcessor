@@ -215,6 +215,9 @@ module ifetch_data_stage(
                 ifd_tlb_miss <= 0;
                 ifd_page_fault <= 0;
                 ifd_executable_fault <= 0;
+                ifd_perf_icache_hit <= 0;
+                ifd_perf_icache_miss <= 0;
+                ifd_perf_itlb_miss <= 0;
             end
             else
             begin
