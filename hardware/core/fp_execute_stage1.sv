@@ -182,7 +182,9 @@ module fp_execute_stage1(
 
             // This will be overridden if result_nan is true.
             assign equal = (fop1_inf && fop2_inf && fop1.sign == fop2.sign)
-                || (!fop1_inf && !fop2_inf && fop1 == fop2);
+                || (!fop1_inf && !fop2_inf && (fop1 == fop2
+                    || ({fop1.exponent, fop1.significand} == 0
+                        && {fop2.exponent, fop2.significand} == 0)));
 
             // The result exponent for multiplication is the sum of the exponents. Convert these
             // from biased to unbiased representation by inverting the MSB, then add.
