@@ -65,11 +65,13 @@ module fp_execute_stage5(
     logic imull;
     logic imulh;
     logic ftoi;
+    logic itof;
 
     assign fmul = fx4_instruction.alu_op == OP_MUL_F;
     assign imull = fx4_instruction.alu_op == OP_MULL_I;
     assign imulh = fx4_instruction.alu_op == OP_MULH_U || fx4_instruction.alu_op == OP_MULH_I;
     assign ftoi = fx4_instruction.alu_op == OP_FTOI;
+    assign itof = fx4_instruction.alu_op == OP_ITOF;
 
     genvar lane_idx;
     generate
@@ -82,6 +84,8 @@ module fp_execute_stage5(
             logic add_subnormal;
             scalar_t add_result;
             logic add_round;
+            logic add_round_carry;
+            logic[22:0] add_rounded_significand;
             logic add_overflow;
             logic mul_normalize_shift;
             logic[22:0] mul_normalized_significand;
@@ -108,10 +112,15 @@ module fp_execute_stage5(
             // Because this can only shift one bit out, can only round to even here.
             // shifted_significand[7] is the guard bit. shifted_significand[8] indicates whether
             // the result is even or odd.
-            assign add_round = shifted_significand[7] && shifted_significand[8] && !fx4_logical_subtract[lane_idx];
+            assign add_round = shifted_significand[7]
+                && (shifted_significand[8] || |shifted_significand[6:0])
+                && (itof || !fx4_logical_subtract[lane_idx]);
+            assign {add_round_carry, add_rounded_significand}
+                = {1'b0, shifted_significand[30:8]} + 24'(add_round);
             assign add_result_significand = add_subnormal ? fx4_add_significand[lane_idx][22:0]
-                : (shifted_significand[30:8] + FLOAT32_SIG_WIDTH'(add_round));    // Round up using truncated bit
-            assign add_result_exponent = add_subnormal ? '0 : adjusted_add_exponent;
+                : add_rounded_significand;    // Round up using truncated bit
+            assign add_result_exponent = add_subnormal ? '0
+                : (adjusted_add_exponent + FLOAT32_EXP_WIDTH'(add_round_carry));
             assign add_overflow = add_result_exponent == 8'hFF && !fx4_result_nan[lane_idx];
 
             always_comb
