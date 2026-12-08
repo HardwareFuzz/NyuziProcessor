@@ -530,7 +530,8 @@ module dcache_data_stage(
             begin
                 if (reset)
                     dd_load_sync_pending[thread_idx] <= 0;
-                else if (cached_load_req && sync_access_req && dt_thread_idx == local_thread_idx_t'(thread_idx))
+                else if (cached_load_req && sync_access_req && !any_fault && dt_tlb_hit
+                    && dt_thread_idx == local_thread_idx_t'(thread_idx))
                 begin
                     // Track if this is the first or restarted request.
                     dd_load_sync_pending[thread_idx] <= !dd_load_sync_pending[thread_idx];
