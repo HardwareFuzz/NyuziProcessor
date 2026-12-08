@@ -50,7 +50,7 @@ typedef logic[`THREADS_PER_CORE - 1:0] local_thread_bitmap_t; // One bit per thr
 typedef logic[4:0] register_idx_t;
 typedef logic[$clog2(NUM_VECTOR_LANES) - 1:0] subcycle_t;
 typedef logic[NUM_VECTOR_LANES - 1:0] vector_mask_t;
-typedef logic[14:0] syscall_index_t;
+typedef logic[13:0] syscall_index_t;
 
 parameter CORE_ID_WIDTH = $clog2(`NUM_CORES);
 
