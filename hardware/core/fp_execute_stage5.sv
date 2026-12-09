@@ -87,7 +87,9 @@ module fp_execute_stage5(
             logic[22:0] mul_normalized_significand;
             logic[22:0] mul_rounded_significand;
             scalar_t fmul_result;
+            logic[8:0] mul_exponent_wide;
             logic[7:0] mul_exponent;
+            logic mul_overflow;
             logic mul_guard;
             logic mul_round;
             logic[21:0] mul_sticky_bits;
@@ -165,16 +167,19 @@ module fp_execute_stage5(
             always_comb
             begin
                 if (!mul_hidden_bit)
-                    mul_exponent = 0;    // Is subnormal
+                    mul_exponent_wide = 0;    // Is subnormal
                 else if (mul_normalize_shift && !mul_round_overflow)
-                    mul_exponent = fx4_mul_exponent[lane_idx];
+                    mul_exponent_wide = {1'b0, fx4_mul_exponent[lane_idx]};
                 else
-                    mul_exponent = fx4_mul_exponent[lane_idx] + FLOAT32_EXP_WIDTH'(1);
+                    mul_exponent_wide = {1'b0, fx4_mul_exponent[lane_idx]} + 9'd1;
             end
+
+            assign mul_exponent = mul_exponent_wide[7:0];
+            assign mul_overflow = mul_exponent_wide >= 9'd255 && !fx4_result_nan[lane_idx];
 
             always_comb
             begin
-                if (fx4_result_inf[lane_idx])
+                if (fx4_result_inf[lane_idx] || mul_overflow)
                     fmul_result = {fx4_mul_sign[lane_idx], 8'hff, 23'd0};
                 else if (fx4_result_nan[lane_idx])
                     fmul_result = {32'h7fffffff};
