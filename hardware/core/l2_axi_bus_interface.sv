@@ -241,7 +241,7 @@ module l2_axi_bus_interface(
                         //    to reconcile any other misses that may be in progress.
                         state_nxt = STATE_READ_COMPLETE;
                     end
-                    else
+                    else if (!wait_axi_write_response)
                         state_nxt = STATE_READ_ISSUE_ADDRESS;
                 end
             end
