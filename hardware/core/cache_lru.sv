@@ -190,8 +190,8 @@ module cache_lru
                 always_comb
                 begin
                     case (new_mru)
-                        3'd0: update_flags = {2'b11, lru_flags[5], 1'b1, lru_flags[2:0]};
-                        3'd1: update_flags = {2'b01, lru_flags[5], 1'b1, lru_flags[2:0]};
+                        3'd0: update_flags = {2'b11, lru_flags[4], 1'b1, lru_flags[2:0]};
+                        3'd1: update_flags = {2'b01, lru_flags[4], 1'b1, lru_flags[2:0]};
                         3'd2: update_flags = {lru_flags[6], 3'b011, lru_flags[2:0]};
                         3'd3: update_flags = {lru_flags[6], 3'b001, lru_flags[2:0]};
                         3'd4: update_flags = {lru_flags[6:4], 3'b011, lru_flags[0]};
