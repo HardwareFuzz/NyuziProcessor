@@ -290,7 +290,8 @@ module dcache_data_stage(
     // L1 data cache or store buffer access
     assign dd_store_en = cached_store_req
         && !tlb_miss
-        && !any_fault;
+        && !any_fault
+        && (|dd_store_mask);
     assign dcache_request_addr = {dt_request_paddr[31:CACHE_LINE_OFFSET_WIDTH],
         {CACHE_LINE_OFFSET_WIDTH{1'b0}}};
     assign cache_lane_idx = dt_request_paddr.offset[CACHE_LINE_OFFSET_WIDTH - 1:2];
