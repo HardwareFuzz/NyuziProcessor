@@ -194,7 +194,7 @@ module axi_interconnect
             read_burst_address <= axi_bus_m[0].m_araddr;
             read_burst_length <= axi_bus_m[0].m_arlen;
             read_selected_master <= 1'b0;
-            read_selected_slave <= axi_bus_m[0].m_araddr[31:28] != 0;
+            read_selected_slave <= axi_bus_m[0].m_araddr >= M1_BASE_ADDRESS;
         end
     end
 
