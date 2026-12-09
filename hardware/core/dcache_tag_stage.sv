@@ -117,10 +117,15 @@ module dcache_tag_stage
     logic tlb_lookup_en;
     logic valid_cache_control;
     logic update_dtlb_en;
+    logic invalidate_dtlb_en;
+    logic invalidate_dtlb_all_en;
+    logic squash_tlb_update;
+    logic dt_valid_cache_control;
     logic tlb_writable;
     logic tlb_present;
     logic tlb_supervisor;
     tlb_entry_t new_tlb_value;
+    tlb_entry_t dt_new_tlb_value;
 
     assign instruction_valid = of_instruction_valid
         && (!wb_rollback_en || wb_rollback_thread_idx != of_thread_idx)
@@ -134,30 +139,39 @@ module dcache_tag_stage
     assign scgath_lane = ~of_subcycle;
     assign request_addr_nxt = of_operand1[scgath_lane] + of_instruction.immediate_value;
     assign new_tlb_value = of_store_value[0];
-    assign dt_invalidate_tlb_en = valid_cache_control
+    assign invalidate_dtlb_en = valid_cache_control
         && of_instruction.cache_control_op == CACHE_TLB_INVAL
         && cr_supervisor_en[of_thread_idx];
-    assign dt_invalidate_tlb_all_en = valid_cache_control
+    assign invalidate_dtlb_all_en = valid_cache_control
         && of_instruction.cache_control_op == CACHE_TLB_INVAL_ALL
         && cr_supervisor_en[of_thread_idx];
     assign update_dtlb_en = valid_cache_control
         && of_instruction.cache_control_op == CACHE_DTLB_INSERT
         && cr_supervisor_en[of_thread_idx];
-    assign dt_update_itlb_en = valid_cache_control
-        && of_instruction.cache_control_op == CACHE_ITLB_INSERT
-        && cr_supervisor_en[of_thread_idx];
-    assign dt_update_itlb_supervisor = new_tlb_value.supervisor;
-    assign dt_update_itlb_global = new_tlb_value.global_map;
-    assign dt_update_itlb_present = new_tlb_value.present;
+    assign squash_tlb_update = wb_rollback_en && wb_rollback_thread_idx == dt_thread_idx;
+    assign dt_valid_cache_control = dt_instruction_valid
+        && !squash_tlb_update
+        && dt_instruction.cache_control
+        && cr_supervisor_en[dt_thread_idx];
+    assign dt_new_tlb_value = dt_store_value[0];
+    assign dt_invalidate_tlb_en = dt_valid_cache_control
+        && dt_instruction.cache_control_op == CACHE_TLB_INVAL;
+    assign dt_invalidate_tlb_all_en = dt_valid_cache_control
+        && dt_instruction.cache_control_op == CACHE_TLB_INVAL_ALL;
+    assign dt_update_itlb_en = dt_valid_cache_control
+        && dt_instruction.cache_control_op == CACHE_ITLB_INSERT;
+    assign dt_update_itlb_supervisor = dt_new_tlb_value.supervisor;
+    assign dt_update_itlb_global = dt_new_tlb_value.global_map;
+    assign dt_update_itlb_present = dt_new_tlb_value.present;
     assign tlb_lookup_en = instruction_valid
         && of_instruction.memory_access_type != MEM_CONTROL_REG
         && !update_dtlb_en
-        && !dt_invalidate_tlb_en
-        && !dt_invalidate_tlb_all_en;
-    assign dt_update_itlb_vpage_idx = request_addr_nxt[31-:PAGE_NUM_BITS];
-    assign dt_update_itlb_ppage_idx = new_tlb_value.ppage_idx;
-    assign dt_update_itlb_executable = new_tlb_value.executable;
-    assign dt_update_itlb_asid = cr_current_asid[of_thread_idx];
+        && !invalidate_dtlb_en
+        && !invalidate_dtlb_all_en;
+    assign dt_update_itlb_vpage_idx = dt_request_vaddr[31-:PAGE_NUM_BITS];
+    assign dt_update_itlb_ppage_idx = dt_new_tlb_value.ppage_idx;
+    assign dt_update_itlb_executable = dt_new_tlb_value.executable;
+    assign dt_update_itlb_asid = cr_current_asid[dt_thread_idx];
 
     initial
     begin
@@ -236,8 +250,9 @@ module dcache_tag_stage
     ) dtlb(
         .lookup_en(tlb_lookup_en),
         .update_en(update_dtlb_en),
-        .invalidate_en(dt_invalidate_tlb_en),
-        .invalidate_all_en(dt_invalidate_tlb_all_en),
+        .invalidate_en(invalidate_dtlb_en),
+        .invalidate_all_en(invalidate_dtlb_all_en),
+        .squash_update(squash_tlb_update),
         .request_vpage_idx(request_addr_nxt[31-:PAGE_NUM_BITS]),
         .request_asid(cr_current_asid[of_thread_idx]),
         .update_ppage_idx(new_tlb_value.ppage_idx),
