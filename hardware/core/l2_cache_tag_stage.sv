@@ -68,6 +68,7 @@ module l2_cache_tag_stage(
     ) cache_lru(
         .fill_en(l2a_l2_fill),
         .fill_set(l2a_request.address.set_idx),
+        .fill_commit(1'b1),
         .fill_way(l2t_fill_way),    // Output to next stage
         .access_en(l2a_request_valid),
         .access_set(l2a_request.address.set_idx),

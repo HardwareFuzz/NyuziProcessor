@@ -57,6 +57,7 @@ module cache_lru
     input                                 fill_en,
     input [SET_INDEX_WIDTH - 1:0]         fill_set,
     output logic[WAY_INDEX_WIDTH - 1:0]   fill_way,
+    input                                 fill_commit,
 
     // Access interface. Used to move a way to the MRU position when
     // it has been accessed.
@@ -86,7 +87,7 @@ module cache_lru
     assign read_en = access_en || fill_en;
     assign read_set = fill_en ? fill_set : access_set;
     assign new_mru = was_fill ? fill_way : update_way;
-    assign update_lru_en = was_fill || update_en;
+    assign update_lru_en = was_fill ? fill_commit : update_en;
 
     initial
     begin

@@ -282,6 +282,7 @@ module ifetch_tag_stage
     ) cache_lru(
         .fill_en(l2i_icache_lru_fill_en),
         .fill_set(l2i_icache_lru_fill_set),
+        .fill_commit(1'b1),
         .fill_way(ift_fill_lru),
         .access_en(cache_fetch_en),
         .access_set(pc_to_fetch.set_idx),
