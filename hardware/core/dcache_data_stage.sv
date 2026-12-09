@@ -267,7 +267,8 @@ module dcache_data_stage(
     end
 
     assign alignment_fault = (cached_access_req || io_access_req) && unaligned_address;
-    assign privileged_op_fault = (creg_access_req || tlb_update_req || dinvalidate_req)
+    assign privileged_op_fault = (creg_access_req || tlb_update_req
+        || (cache_control_req && dt_instruction.cache_control_op == CACHE_DINVALIDATE))
         && !cr_supervisor_en[dt_thread_idx];
     assign page_fault = memory_access_req
         && dt_tlb_hit
@@ -557,7 +558,9 @@ module dcache_data_stage(
         // Check for TLB miss first, since permission bits are not valid if
         // there is a TLB miss. The order of the remaining items should match
         // that in instruction_decode_stage for consistency.
-        if (tlb_miss)
+        if (privileged_op_fault)
+            dd_trap_cause <= {2'b00, TT_PRIVILEGED_OP};
+        else if (tlb_miss)
             dd_trap_cause <= {1'b1, fault_store_flag, TT_TLB_MISS};
         else if (page_fault)
             dd_trap_cause <= {1'b1, fault_store_flag, TT_PAGE_FAULT};
@@ -565,8 +568,6 @@ module dcache_data_stage(
             dd_trap_cause <= {1'b1, fault_store_flag, TT_SUPERVISOR_ACCESS};
         else if (alignment_fault)
             dd_trap_cause <= {1'b1, fault_store_flag, TT_UNALIGNED_ACCESS};
-        else if (privileged_op_fault)
-            dd_trap_cause <= {2'b00, TT_PRIVILEGED_OP};
         else // write fault
             dd_trap_cause <= {2'b11, TT_ILLEGAL_STORE};
     end
