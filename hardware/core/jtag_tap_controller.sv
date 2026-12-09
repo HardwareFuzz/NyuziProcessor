@@ -119,11 +119,14 @@ module jtag_tap_controller
                     state_nxt = JTAG_SHIFT_DR;
 
             JTAG_UPDATE_DR:
-                state_nxt = JTAG_IDLE;
+                if (tms_sync)
+                    state_nxt = JTAG_SELECT_DR_SCAN;
+                else
+                    state_nxt = JTAG_IDLE;
 
             JTAG_SELECT_IR_SCAN:
                 if (tms_sync)
-                    state_nxt = JTAG_IDLE;
+                    state_nxt = JTAG_RESET;
                 else
                     state_nxt = JTAG_CAPTURE_IR;
 
