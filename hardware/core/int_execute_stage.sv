@@ -208,6 +208,11 @@ module int_execute_stage(
                     else
                         reciprocal = {fp_operand.sign, 8'h00, 23'h000000}; // Division by +/-inf = +/-0.0
                 end
+                else if (fp_operand.exponent == 8'd254 && fp_operand.significand[22:17] != 0)
+                begin
+                    // 253 - 254 underflows 8-bit exponent; encode subnormal reciprocal estimate
+                    reciprocal = {fp_operand.sign, 8'h00, 2'b01, reciprocal_estimate[5:2], {17{1'b0}}};
+                end
                 else
                 begin
                     reciprocal = {fp_operand.sign, 8'd253 - fp_operand.exponent + 8'((fp_operand.significand[22:17] == 0)),
