@@ -244,6 +244,7 @@ module ifetch_tag_stage
         .update_global(dt_update_itlb_global),
         .invalidate_en(dt_invalidate_tlb_en),
         .invalidate_all_en(dt_invalidate_tlb_all_en),
+        .squash_update(1'b0),
         .update_ppage_idx(dt_update_itlb_ppage_idx),
         .lookup_ppage_idx(tlb_ppage_idx),
         .lookup_hit(tlb_hit),

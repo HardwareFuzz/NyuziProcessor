@@ -43,6 +43,7 @@ module tlb
     input                     update_exe_writable,
     input                     update_supervisor,
     input                     update_global,
+    input                     squash_update = 1'b0,
 
     // Response
     output page_index_t       lookup_ppage_idx,
@@ -67,6 +68,7 @@ module tlb
     logic update_en_latched;
     logic update_valid;
     logic invalidate_en_latched;
+    logic invalidate_all_en_latched;
     logic tlb_read_en;
     logic[NUM_WAYS - 1:0] way_update_oh;
     logic[NUM_WAYS - 1:0] next_way_oh;
@@ -127,7 +129,7 @@ module tlb
                 end
                 else
                 begin
-                    if (invalidate_all_en)
+                    if (invalidate_all_en_latched && !squash_update)
                     begin
                         for (int set_idx = 0; set_idx < NUM_SETS; set_idx++)
                             entry_valid[set_idx] <= 0;
@@ -139,7 +141,7 @@ module tlb
 
             always_ff @(posedge clk)
             begin
-                if (!tlb_read_en)
+                if (!tlb_read_en || (invalidate_all_en_latched && !squash_update))
                     way_valid <= 0;
                 else if (way_update_oh[way_idx] && update_set_idx == request_set_idx)
                     way_valid <= update_valid;  // Bypass
@@ -171,6 +173,7 @@ module tlb
         begin
             /*AUTORESET*/
             // Beginning of autoreset for uninitialized flops
+            invalidate_all_en_latched <= '0;
             invalidate_en_latched <= '0;
             update_en_latched <= '0;
             // End of automatics
@@ -180,6 +183,7 @@ module tlb
             assert($onehot0({lookup_en, update_en, invalidate_en, invalidate_all_en}));
             update_en_latched <= update_en;
             invalidate_en_latched <= invalidate_en;
+            invalidate_all_en_latched <= invalidate_all_en;
         end
     end
 
@@ -208,7 +212,7 @@ module tlb
 
     always_comb
     begin
-        if (update_en_latched || invalidate_en_latched)
+        if ((update_en_latched || invalidate_en_latched) && !squash_update)
         begin
             if (lookup_hit)
                 way_update_oh = way_hit_oh;
@@ -233,7 +237,7 @@ module tlb
         begin
             // Make sure we don't have duplicate entries in a set
             assert($onehot0(way_hit_oh));
-            if (update_en)
+            if (update_en_latched && !squash_update)
             begin
                 // Rotate
                 next_way_oh <= {next_way_oh[NUM_WAYS - 2:0], next_way_oh[NUM_WAYS - 1]};
