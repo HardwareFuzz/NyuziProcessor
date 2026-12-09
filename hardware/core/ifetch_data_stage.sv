@@ -144,7 +144,11 @@ module ifetch_data_stage(
         && ift_tlb_hit
         && ift_instruction_requested
         && !ifd_near_miss
-        && !squash_instruction;
+        && !squash_instruction
+        && !alignment_fault
+        && ift_tlb_present
+        && ift_tlb_executable
+        && !(ift_tlb_supervisor && !cr_supervisor_en[ift_thread_idx]);
     assign ifd_cache_miss_paddr = {ift_pc_paddr.tag, ift_pc_paddr.set_idx};
     assign ifd_cache_miss_thread_idx = ift_thread_idx;
     assign alignment_fault = ift_pc_paddr[1:0] != 0;
