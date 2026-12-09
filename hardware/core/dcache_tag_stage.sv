@@ -115,6 +115,7 @@ module dcache_tag_stage
     page_index_t ppage_idx;
     scalar_t fetched_addr;
     logic tlb_lookup_en;
+    logic [`L1D_WAYS - 1:0] snoop_hit_way_oh;
     logic valid_cache_control;
     logic update_dtlb_en;
     logic tlb_writable;
@@ -227,6 +228,9 @@ module dcache_tag_stage
                         dt_snoop_valid[way_idx] <= line_valid[l2i_snoop_set];
                 end
             end
+
+            assign snoop_hit_way_oh[way_idx] = dt_snoop_valid[way_idx]
+                && dt_snoop_tag[way_idx] == l2i_dtag_update_tag;
         end
     endgenerate
 
@@ -282,6 +286,7 @@ module dcache_tag_stage
         .fill_en(l2i_dcache_lru_fill_en),
         .fill_set(l2i_dcache_lru_fill_set),
         .fill_way(dt_fill_lru),
+        .fill_commit(!(|snoop_hit_way_oh)),
         .access_en(instruction_valid),
         .access_set(request_addr_nxt.set_idx),
         .update_en(dd_update_lru_en),

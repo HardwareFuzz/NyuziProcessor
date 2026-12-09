@@ -237,7 +237,9 @@ module l1_l2_interface
     assign l2i_snoop_en = l2_response_valid && l2_response.cache_type == CT_DCACHE;
     assign l2i_snoop_set = dcache_set_stage1;
     assign l2i_dcache_lru_fill_en = l2_response_valid && l2_response.cache_type == CT_DCACHE
-        && l2_response.packet_type == L2RSP_LOAD_ACK && l2_response.core == CORE_ID;
+        && (l2_response.packet_type == L2RSP_LOAD_ACK
+            || l2_response.packet_type == L2RSP_STORE_ACK)
+        && l2_response.core == CORE_ID;
     assign l2i_dcache_lru_fill_set = dcache_set_stage1;
     assign l2i_icache_lru_fill_en = l2_response_valid && l2_response.cache_type == CT_ICACHE
         && l2_response.packet_type == L2RSP_LOAD_ACK && l2_response.core == CORE_ID;
