@@ -101,6 +101,7 @@ module l2_cache_read_stage(
     logic[$clog2(`L2_WAYS * `L2_SETS) - 1:0] read_address;
     logic load;
     logic store;
+    logic effective_store;
     logic update_dirty;
     logic update_tag;
     logic flush_first_pass;
@@ -114,6 +115,8 @@ module l2_cache_read_stage(
         || l2t_request.packet_type == L2REQ_LOAD_SYNC;
     assign store = l2t_request.packet_type == L2REQ_STORE
         || l2t_request.packet_type == L2REQ_STORE_SYNC;
+    assign effective_store = l2t_request.packet_type == L2REQ_STORE_SYNC
+        || (l2t_request.packet_type == L2REQ_STORE && |l2t_request.store_mask);
     assign writeback_way = l2t_request.packet_type == L2REQ_FLUSH
         ? hit_way_idx : l2t_fill_way;
     assign dinvalidate = l2t_request.packet_type == L2REQ_DINVALIDATE;
@@ -164,9 +167,9 @@ module l2_cache_read_stage(
     assign flush_first_pass = l2t_request.packet_type == L2REQ_FLUSH
         && !l2t_restarted_flush;
     assign update_dirty = l2t_request_valid && (l2t_l2_fill
-        || (cache_hit && (store || flush_first_pass)));
+        || (cache_hit && (effective_store || flush_first_pass)));
     assign l2r_update_dirty_set = l2t_request.address.set_idx;
-    assign l2r_update_dirty_value = store;    // This is zero if this is a flush
+    assign l2r_update_dirty_value = effective_store;    // This is zero if this is a flush
 
     genvar dirty_update_idx;
     generate
@@ -271,7 +274,7 @@ module l2_cache_read_stage(
                     begin
                         // Don't invalidate if the sync store is not successful. Otherwise
                         // threads can livelock.
-                        if (l2t_request.packet_type == L2REQ_STORE || can_store_sync)
+                        if ((l2t_request.packet_type == L2REQ_STORE && |l2t_request.store_mask) || can_store_sync)
                         begin
                             // Invalidate
                             for (int entry_idx = 0; entry_idx < TOTAL_THREADS; entry_idx++)
