@@ -213,7 +213,8 @@ module control_registers
                         ;
                 endcase
             end
-            else if (ocd_data_update)
+
+            if (ocd_data_update && !(dd_creg_write_en && dd_creg_index == CR_JTAG_DATA))
                 jtag_data <= ocd_data_from_host;
         end
     end
